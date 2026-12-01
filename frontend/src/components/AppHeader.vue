@@ -3,10 +3,6 @@ import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { auth, logout } from '../auth'
 
-defineProps({
-  title: { type: String, required: true },
-})
-
 const router = useRouter()
 const loggingOut = ref(false)
 
@@ -21,15 +17,22 @@ async function handleLogout() {
 </script>
 
 <template>
-  <header class="page-header">
-    <div>
-      <h1>{{ title }}</h1>
-      <nav class="main-nav" aria-label="Navegação principal">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <RouterLink :to="{ name: 'home' }" class="brand" aria-label="Gastos — início">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span class="brand-name">Gastos</span>
+      </RouterLink>
+
+      <nav class="segmented" aria-label="Navegação principal">
         <RouterLink :to="{ name: 'home' }">Despesas</RouterLink>
         <RouterLink :to="{ name: 'categories' }">Categorias</RouterLink>
-        <span class="muted">· {{ auth.user?.name }}</span>
       </nav>
+
+      <div class="topbar-user">
+        <span class="muted user-name">{{ auth.user?.name }}</span>
+        <button type="button" class="secondary" :disabled="loggingOut" @click="handleLogout">Sair</button>
+      </div>
     </div>
-    <button type="button" class="secondary" :disabled="loggingOut" @click="handleLogout">Sair</button>
   </header>
 </template>

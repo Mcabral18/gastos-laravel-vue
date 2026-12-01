@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { api } from '../api'
 import { categories, loadCategories } from '../categories'
 import AppHeader from '../components/AppHeader.vue'
@@ -17,6 +17,7 @@ const meta = ref({ total_cents: 0, month_total_cents: 0, by_category: [] })
 const loading = ref(false)
 const loadError = ref('')
 const editing = ref(null)
+const formCard = ref(null)
 
 const monthTitle = computed(() => {
   const [year, monthNumber] = month.value.split('-').map(Number)
@@ -80,6 +81,12 @@ function clearFilters() {
   debouncedSearch.value = ''
 }
 
+async function startEditing(expense) {
+  editing.value = expense
+  await nextTick()
+  formCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 function onSaved() {
   editing.value = null
   loadExpenses()
@@ -105,21 +112,21 @@ async function remove(expense) {
 </script>
 
 <template>
+  <AppHeader />
+
   <main class="page">
-    <AppHeader title="As minhas despesas" />
+    <h1 class="large-title">As minhas despesas</h1>
 
-    <section class="card">
-      <h2>{{ editing ? 'Editar despesa' : 'Nova despesa' }}</h2>
-      <ExpenseForm :expense="editing" @saved="onSaved" @cancel="editing = null" />
-    </section>
-
-    <section class="card">
+    <!-- Resumo do mês -->
+    <section class="card" aria-labelledby="month-title">
       <div class="month-nav">
-        <button type="button" class="secondary" aria-label="Mês anterior" @click="shiftMonth(-1)">‹</button>
-        <h2>{{ monthTitle }}</h2>
+        <button type="button" class="secondary icon-button" aria-label="Mês anterior" @click="shiftMonth(-1)">
+          ‹
+        </button>
+        <h2 id="month-title">{{ monthTitle }}</h2>
         <button
           type="button"
-          class="secondary"
+          class="secondary icon-button"
           aria-label="Mês seguinte"
           :disabled="isCurrentMonth"
           @click="shiftMonth(1)"
@@ -128,9 +135,10 @@ async function remove(expense) {
         </button>
       </div>
 
-      <p class="total">
-        Total do mês <strong>{{ formatCents(meta.month_total_cents) }}</strong>
-      </p>
+      <div class="hero-total">
+        <span class="muted">Total do mês</span>
+        <strong>{{ formatCents(meta.month_total_cents) }}</strong>
+      </div>
 
       <CategoryChart
         v-if="meta.by_category.length"
@@ -139,6 +147,17 @@ async function remove(expense) {
         :selected-category-id="categoryFilter"
         @select="categoryFilter = $event"
       />
+    </section>
+
+    <!-- Nova despesa / editar -->
+    <section ref="formCard" class="card form-card">
+      <h2>{{ editing ? 'Editar despesa' : 'Nova despesa' }}</h2>
+      <ExpenseForm :expense="editing" @saved="onSaved" @cancel="editing = null" />
+    </section>
+
+    <!-- Lista -->
+    <section class="card">
+      <h2>Despesas</h2>
 
       <div class="filters">
         <label>
@@ -174,13 +193,16 @@ async function remove(expense) {
         <li v-for="expense in expenses" :key="expense.id" :class="{ selected: editing?.id === expense.id }">
           <div class="expense-info">
             <strong>{{ expense.description }}</strong>
-            <span class="muted">
-              {{ formatDate(expense.spent_on) }} · {{ expense.category?.name ?? 'Sem categoria' }}
+            <span class="expense-meta">
+              {{ formatDate(expense.spent_on) }}
+              <span class="chip" :class="{ empty: !expense.category }">
+                {{ expense.category?.name ?? 'Sem categoria' }}
+              </span>
             </span>
           </div>
           <span class="expense-amount">{{ formatCents(expense.amount_cents) }}</span>
           <div class="expense-actions">
-            <button type="button" class="link" @click="editing = expense">Editar</button>
+            <button type="button" class="link" @click="startEditing(expense)">Editar</button>
             <button type="button" class="link danger" @click="remove(expense)">Eliminar</button>
           </div>
         </li>

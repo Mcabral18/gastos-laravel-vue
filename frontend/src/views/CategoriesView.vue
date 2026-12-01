@@ -77,8 +77,10 @@ async function remove(category) {
 </script>
 
 <template>
+  <AppHeader />
+
   <main class="page">
-    <AppHeader title="Categorias" />
+    <h1 class="large-title">Categorias</h1>
 
     <section class="card">
       <h2>Nova categoria</h2>
