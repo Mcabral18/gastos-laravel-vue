@@ -20,6 +20,7 @@ class RegisteredUserController extends Controller
     public function store(RegisterRequest $request): JsonResponse
     {
         $user = User::create($request->validated());
+        $user->createDefaultCategories();
 
         event(new Registered($user));
 

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Expense;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -23,6 +24,12 @@ class DatabaseSeeder extends Seeder
             'email' => 'test@example.com',
         ]);
 
-        Expense::factory(30)->for($user)->create();
+        $user->createDefaultCategories();
+        $categoryIds = $user->categories()->pluck('id');
+
+        Expense::factory(40)
+            ->for($user)
+            ->state(new Sequence(fn () => ['category_id' => $categoryIds->random()]))
+            ->create();
     }
 }

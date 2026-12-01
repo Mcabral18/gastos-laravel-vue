@@ -1,5 +1,6 @@
 import { reactive, readonly } from 'vue'
 import { api, ApiError } from './api'
+import { resetCategories } from './categories'
 
 /**
  * Estado de autenticação da aplicação.
@@ -73,4 +74,5 @@ export function setUser(user) {
 export function clearUser() {
   state.user = null
   state.loaded = true
+  resetCategories()
 }

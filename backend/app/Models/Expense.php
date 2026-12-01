@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\ExpenseCategory;
 use Carbon\CarbonImmutable;
 use Database\Factories\ExpenseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,12 +17,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property int $user_id
+ * @property ?int $category_id
  * @property string $description
  * @property int $amount_cents
  * @property CarbonImmutable $spent_on
- * @property ExpenseCategory $category
+ * @property ?Category $category
  */
-#[Fillable(['description', 'amount_cents', 'spent_on', 'category'])]
+#[Fillable(['description', 'amount_cents', 'spent_on', 'category_id'])]
 class Expense extends Model
 {
     /** @use HasFactory<ExpenseFactory> */
@@ -39,7 +39,6 @@ class Expense extends Model
         return [
             'amount_cents' => 'integer',
             'spent_on' => 'immutable_date',
-            'category' => ExpenseCategory::class,
         ];
     }
 
@@ -49,5 +48,15 @@ class Expense extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The category is optional: deleting a category leaves its expenses "uncategorised".
+     *
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 }

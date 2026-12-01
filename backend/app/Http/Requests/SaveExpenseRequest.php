@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ExpenseCategory;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,6 +19,10 @@ class SaveExpenseRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
+     * The category is optional, but when present it must be one of the
+     * logged-in user's categories: nobody can attach an expense to a
+     * category that belongs to someone else.
+     *
      * @return array<string, array<int, ValidationRule|string>>
      */
     public function rules(): array
@@ -28,7 +31,11 @@ class SaveExpenseRequest extends FormRequest
             'description' => ['required', 'string', 'max:255'],
             'amount_cents' => ['required', 'integer', 'min:1', 'max:'.self::MAX_AMOUNT_CENTS],
             'spent_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:today'],
-            'category' => ['required', Rule::enum(ExpenseCategory::class)],
+            'category_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('categories', 'id')->where('user_id', $this->user()->id),
+            ],
         ];
     }
 }

@@ -38,4 +38,22 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Expense::class);
     }
+
+    /**
+     * @return HasMany<Category, $this>
+     */
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class);
+    }
+
+    /**
+     * Give the user the starting set of categories.
+     */
+    public function createDefaultCategories(): void
+    {
+        $this->categories()->createMany(
+            array_map(fn (string $name): array => ['name' => $name], Category::DEFAULT_NAMES),
+        );
+    }
 }

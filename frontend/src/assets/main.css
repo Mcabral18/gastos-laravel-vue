@@ -7,6 +7,7 @@
   --error: #c62828;
   --success: #2e7d32;
   --border: #d8dce3;
+  --series-1: #257de0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -22,6 +23,7 @@
     --error: #ff8a80;
     --success: #81c784;
     --border: #333a46;
+    --series-1: #338ced;
   }
 }
 
@@ -117,6 +119,166 @@ button.secondary {
   background: transparent;
   color: var(--accent);
   border: 1px solid var(--border);
+}
+
+/* ---------- Navegação, filtros, categorias e gráfico ---------- */
+
+.main-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+.main-nav a {
+  text-decoration: none;
+}
+
+.main-nav a.router-link-exact-active {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+
+.filter-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  font-size: 0.9rem;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.inline-form .grow {
+  flex: 1 1 200px;
+}
+
+.inline-form button {
+  margin-top: 0;
+}
+
+.inline-form .full {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.category-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.category-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.category-list .expense-actions {
+  grid-column: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Gráfico: uma só cor (series-1), barras finas com ponta arredondada */
+.category-chart {
+  margin: 0 0 8px;
+}
+
+.category-chart figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.category-chart ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.bar-row {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.bar-row:hover:not(:disabled),
+.bar-row:focus-visible {
+  background: var(--bg);
+}
+
+.bar-row:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.bar-row:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.bar-row.selected {
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.bar-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bar-track {
+  grid-column: span 2;
+  height: 8px;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--series-1);
+}
+
+@media (max-width: 480px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- Página de gastos ---------- */

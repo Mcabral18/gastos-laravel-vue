@@ -12,7 +12,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ExpenseResource extends JsonResource
 {
     /**
-     * @return array{id: int, description: string, amount_cents: int, spent_on: string, category: string}
+     * The category is only included when it was loaded with ->with('category'),
+     * so the API never runs one extra query per expense by accident.
+     *
+     * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
@@ -21,7 +24,8 @@ class ExpenseResource extends JsonResource
             'description' => $this->description,
             'amount_cents' => $this->amount_cents,
             'spent_on' => $this->spent_on->toDateString(),
-            'category' => $this->category->value,
+            'category_id' => $this->category_id,
+            'category' => $this->whenLoaded('category', fn () => new CategoryResource($this->category)),
         ];
     }
 }

@@ -91,6 +91,8 @@ return [
         'amount_cents' => 'valor',
         'spent_on' => 'data',
         'category' => 'categoria',
+        'category_id' => 'categoria',
+        'search' => 'pesquisa',
         'month' => 'mês',
     ],
 

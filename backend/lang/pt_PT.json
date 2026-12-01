@@ -15,6 +15,7 @@
     "If an account exists for that email, a password reset link has been sent.": "Se existir uma conta com esse e-mail, foi enviado um link para redefinir a palavra-passe.",
     "(and :count more error)": "(e mais :count erro)",
     "(and :count more errors)": "(e mais :count erros)",
-    "Email already verified.": "O e-mail já está confirmado.",
+    "You can have at most :max categories.": "Só pode ter até :max categorias.",
+    "Email already verified.":"O e-mail já está confirmado.",
     "A new verification link has been sent.": "Foi enviado um novo link de confirmação."
 }

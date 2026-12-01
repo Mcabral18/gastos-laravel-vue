@@ -1,19 +1,26 @@
+import { ref } from 'vue'
+import { api } from './api'
+
 /**
- * Categorias aceites pela API (enum App\Enums\ExpenseCategory no Laravel)
- * com o nome que mostramos no ecrã.
+ * Categorias do utilizador, carregadas da API (GET /api/categories) e partilhadas
+ * por todas as páginas. Cada utilizador cria, renomeia e elimina as suas.
  */
-export const CATEGORIES = [
-  { value: 'food', label: 'Alimentação' },
-  { value: 'transport', label: 'Transporte' },
-  { value: 'housing', label: 'Habitação' },
-  { value: 'health', label: 'Saúde' },
-  { value: 'education', label: 'Educação' },
-  { value: 'leisure', label: 'Lazer' },
-  { value: 'other', label: 'Outros' },
-]
+export const categories = ref([])
 
-const labels = Object.fromEntries(CATEGORIES.map((category) => [category.value, category.label]))
+let loaded = false
 
-export function categoryLabel(value) {
-  return labels[value] ?? value
+export async function loadCategories({ force = false } = {}) {
+  if (loaded && !force) {
+    return categories.value
+  }
+  const response = await api('/categories')
+  categories.value = response.data
+  loaded = true
+  return categories.value
+}
+
+/** Esquece as categorias (ao terminar sessão, para não aparecerem a outra pessoa). */
+export function resetCategories() {
+  categories.value = []
+  loaded = false
 }

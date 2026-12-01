@@ -1,7 +1,8 @@
 <script setup>
 import { reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { api } from '../api'
-import { CATEGORIES } from '../categories'
+import { categories } from '../categories'
 import { centsToInput, parseAmountToCents, todayIso } from '../money'
 
 /**
@@ -18,8 +19,8 @@ const errors = ref({})
 const generalError = ref('')
 const submitting = ref(false)
 
-function emptyForm() {
-  return { description: '', amount: '', spent_on: todayIso(), category: 'food' }
+function emptyForm(categoryId = categories.value[0]?.id ?? null) {
+  return { description: '', amount: '', spent_on: todayIso(), category_id: categoryId }
 }
 
 function fillFrom(expense) {
@@ -30,15 +31,23 @@ function fillFrom(expense) {
           description: expense.description,
           amount: centsToInput(expense.amount_cents),
           spent_on: expense.spent_on,
-          category: expense.category,
+          category_id: expense.category_id,
         }
-      : emptyForm(),
+      : // Ao limpar depois de guardar, mantém a última categoria usada
+        emptyForm(form.category_id ?? categories.value[0]?.id ?? null),
   )
   errors.value = {}
   generalError.value = ''
 }
 
 watch(() => props.expense, fillFrom, { immediate: true })
+
+// As categorias chegam da API depois do formulário aparecer: escolhe a primeira por omissão.
+watch(categories, (list) => {
+  if (!props.expense && form.category_id === null && list.length) {
+    form.category_id = list[0].id
+  }
+})
 
 async function submit() {
   errors.value = {}
@@ -54,7 +63,7 @@ async function submit() {
     description: form.description,
     amount_cents: amountCents,
     spent_on: form.spent_on,
-    category: form.category,
+    category_id: form.category_id,
   }
 
   submitting.value = true
@@ -103,13 +112,17 @@ async function submit() {
 
     <label class="span-2">
       Categoria
-      <select v-model="form.category" required>
-        <option v-for="category in CATEGORIES" :key="category.value" :value="category.value">
-          {{ category.label }}
+      <select v-model="form.category_id">
+        <option v-for="category in categories" :key="category.id" :value="category.id">
+          {{ category.name }}
         </option>
+        <option :value="null">Sem categoria</option>
       </select>
     </label>
-    <p v-if="errors.category" class="error span-2">{{ errors.category[0] }}</p>
+    <p v-if="errors.category_id" class="error span-2">{{ errors.category_id[0] }}</p>
+    <p v-if="!categories.length" class="muted span-2">
+      Ainda não tem categorias. <RouterLink :to="{ name: 'categories' }">Criar categorias</RouterLink>
+    </p>
 
     <p v-if="generalError" class="error span-2">{{ generalError }}</p>
 

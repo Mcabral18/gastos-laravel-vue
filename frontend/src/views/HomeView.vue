@@ -1,17 +1,19 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../api'
-import { auth, logout } from '../auth'
-import { categoryLabel } from '../categories'
+import { categories, loadCategories } from '../categories'
+import AppHeader from '../components/AppHeader.vue'
+import CategoryChart from '../components/CategoryChart.vue'
 import ExpenseForm from '../components/ExpenseForm.vue'
 import { formatCents, formatDate, todayIso } from '../money'
 
-const router = useRouter()
-
 const month = ref(todayIso().slice(0, 7)) // "AAAA-MM"
+const categoryFilter = ref(null)
+const search = ref('')
+const debouncedSearch = ref('')
+
 const expenses = ref([])
-const totalCents = ref(0)
+const meta = ref({ total_cents: 0, month_total_cents: 0, by_category: [] })
 const loading = ref(false)
 const loadError = ref('')
 const editing = ref(null)
@@ -23,27 +25,59 @@ const monthTitle = computed(() => {
 })
 
 const isCurrentMonth = computed(() => month.value === todayIso().slice(0, 7))
+const hasFilters = computed(() => categoryFilter.value !== null || debouncedSearch.value !== '')
+
+// Espera 300 ms depois da última tecla antes de pesquisar (evita um pedido por letra).
+let searchTimer = null
+watch(search, (value) => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    debouncedSearch.value = value.trim()
+  }, 300)
+})
+
+let latestRequest = 0
 
 async function loadExpenses() {
+  const requestId = ++latestRequest
   loading.value = true
   loadError.value = ''
+
+  const params = new URLSearchParams({ month: month.value })
+  if (categoryFilter.value !== null) params.set('category_id', categoryFilter.value)
+  if (debouncedSearch.value) params.set('search', debouncedSearch.value)
+
   try {
-    const response = await api(`/expenses?month=${encodeURIComponent(month.value)}`)
+    const response = await api(`/expenses?${params}`)
+    // Ignora respostas antigas que cheguem depois de uma mais recente.
+    if (requestId !== latestRequest) return
     expenses.value = response.data
-    totalCents.value = response.meta.total_cents
+    meta.value = response.meta
   } catch {
-    loadError.value = 'Não foi possível carregar as despesas.'
+    if (requestId === latestRequest) loadError.value = 'Não foi possível carregar as despesas.'
   } finally {
-    loading.value = false
+    if (requestId === latestRequest) loading.value = false
   }
 }
 
-watch(month, loadExpenses, { immediate: true })
+watch([month, categoryFilter, debouncedSearch], loadExpenses, { immediate: true })
+
+onMounted(() => {
+  loadCategories().catch(() => {
+    loadError.value = 'Não foi possível carregar as categorias.'
+  })
+})
 
 function shiftMonth(offset) {
   const [year, monthNumber] = month.value.split('-').map(Number)
   const date = new Date(year, monthNumber - 1 + offset, 1)
   month.value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
+function clearFilters() {
+  categoryFilter.value = null
+  search.value = ''
+  debouncedSearch.value = ''
 }
 
 function onSaved() {
@@ -68,25 +102,11 @@ async function remove(expense) {
   }
   loadExpenses()
 }
-
-async function handleLogout() {
-  try {
-    await logout()
-  } finally {
-    router.replace({ name: 'login' })
-  }
-}
 </script>
 
 <template>
   <main class="page">
-    <header class="page-header">
-      <div>
-        <h1>As minhas despesas</h1>
-        <p class="muted">{{ auth.user?.name }}</p>
-      </div>
-      <button type="button" class="secondary" @click="handleLogout">Sair</button>
-    </header>
+    <AppHeader title="As minhas despesas" />
 
     <section class="card">
       <h2>{{ editing ? 'Editar despesa' : 'Nova despesa' }}</h2>
@@ -109,18 +129,54 @@ async function handleLogout() {
       </div>
 
       <p class="total">
-        Total do mês <strong>{{ formatCents(totalCents) }}</strong>
+        Total do mês <strong>{{ formatCents(meta.month_total_cents) }}</strong>
+      </p>
+
+      <CategoryChart
+        v-if="meta.by_category.length"
+        :rows="meta.by_category"
+        :total-cents="meta.month_total_cents"
+        :selected-category-id="categoryFilter"
+        @select="categoryFilter = $event"
+      />
+
+      <div class="filters">
+        <label>
+          Categoria
+          <select v-model="categoryFilter">
+            <option :value="null">Todas</option>
+            <option v-for="category in categories" :key="category.id" :value="category.id">
+              {{ category.name }}
+            </option>
+          </select>
+        </label>
+        <label>
+          Pesquisar
+          <input v-model="search" type="search" maxlength="100" placeholder="Descrição…" />
+        </label>
+      </div>
+
+      <p v-if="hasFilters" class="filter-summary">
+        <span>
+          {{ expenses.length }} {{ expenses.length === 1 ? 'despesa' : 'despesas' }} ·
+          <strong>{{ formatCents(meta.total_cents) }}</strong>
+        </span>
+        <button type="button" class="link" @click="clearFilters">Limpar filtros</button>
       </p>
 
       <p v-if="loadError" class="error">{{ loadError }}</p>
       <p v-else-if="loading && !expenses.length" class="muted">A carregar…</p>
-      <p v-else-if="!expenses.length" class="muted">Sem despesas neste mês.</p>
+      <p v-else-if="!expenses.length" class="muted">
+        {{ hasFilters ? 'Nenhuma despesa corresponde aos filtros.' : 'Sem despesas neste mês.' }}
+      </p>
 
       <ul v-else class="expense-list">
         <li v-for="expense in expenses" :key="expense.id" :class="{ selected: editing?.id === expense.id }">
           <div class="expense-info">
             <strong>{{ expense.description }}</strong>
-            <span class="muted">{{ formatDate(expense.spent_on) }} · {{ categoryLabel(expense.category) }}</span>
+            <span class="muted">
+              {{ formatDate(expense.spent_on) }} · {{ expense.category?.name ?? 'Sem categoria' }}
+            </span>
           </div>
           <span class="expense-amount">{{ formatCents(expense.amount_cents) }}</span>
           <div class="expense-actions">
