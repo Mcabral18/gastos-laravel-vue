@@ -1,0 +1,4 @@
+# Ficheiros gerados por ferramentas locais (cada pasta tem também o seu próprio .gitignore)
+.playwright-mcp/
+Thumbs.db
+.DS_Store
