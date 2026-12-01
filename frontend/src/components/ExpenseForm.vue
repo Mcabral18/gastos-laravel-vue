@@ -10,6 +10,8 @@ import { centsToInput, parseAmountToCents, todayIso } from '../money'
  */
 const props = defineProps({
   expense: { type: Object, default: null },
+  // Mostra "Cancelar" também ao criar (útil quando o formulário está num popup)
+  cancellable: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['saved', 'cancel'])
@@ -94,7 +96,14 @@ async function submit() {
   <form class="expense-form" novalidate @submit.prevent="submit">
     <label class="span-2">
       Descrição
-      <input v-model="form.description" type="text" maxlength="255" required placeholder="Ex.: Supermercado" />
+      <input
+        v-model="form.description"
+        type="text"
+        maxlength="255"
+        required
+        autofocus
+        placeholder="Ex.: Supermercado"
+      />
     </label>
     <p v-if="errors.description" class="error span-2">{{ errors.description[0] }}</p>
 
@@ -130,7 +139,9 @@ async function submit() {
       <button type="submit" :disabled="submitting">
         {{ submitting ? 'A guardar…' : expense ? 'Guardar alterações' : 'Adicionar despesa' }}
       </button>
-      <button v-if="expense" type="button" class="secondary" @click="emit('cancel')">Cancelar</button>
+      <button v-if="expense || cancellable" type="button" class="secondary" @click="emit('cancel')">
+        Cancelar
+      </button>
     </div>
   </form>
 </template>

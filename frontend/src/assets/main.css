@@ -442,6 +442,96 @@ button.link.danger {
   scroll-margin-top: 80px; /* não fica escondido por baixo da barra superior */
 }
 
+.title-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.add-button {
+  margin: 0 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.add-button span {
+  font-size: 1.25rem;
+  line-height: 1;
+  font-weight: 500;
+}
+
+/* ---------- Popup (sheet) ---------- */
+
+body:has(dialog[open]) {
+  overflow: hidden; /* a página por trás não faz scroll */
+}
+
+.sheet {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 30px 90px rgba(23, 25, 15, 0.3);
+  overflow: auto;
+}
+
+.sheet::backdrop {
+  background: rgba(23, 25, 15, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.sheet[open] {
+  animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet[open]::backdrop {
+  animation: fade-in 0.24s ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 24px 0;
+}
+
+.sheet-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.close-button {
+  width: 32px;
+  height: 32px;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.sheet-body {
+  padding: 18px 24px 24px;
+}
+
 /* Resumo do mês */
 .month-nav {
   display: flex;
@@ -767,10 +857,35 @@ button.link.danger {
   .segmented a {
     padding: 6px 12px;
   }
+
+  /* No telemóvel o popup sobe de baixo, como as "sheets" do iOS */
+  .sheet {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    max-height: 92dvh;
+    border-radius: 26px 26px 0 0;
+    border-bottom: 0;
+  }
+
+  .sheet[open] {
+    animation-name: sheet-up;
+  }
+
+  .sheet-body {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }

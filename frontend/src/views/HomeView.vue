@@ -17,7 +17,8 @@ const meta = ref({ total_cents: 0, month_total_cents: 0, by_category: [] })
 const loading = ref(false)
 const loadError = ref('')
 const editing = ref(null)
-const formCard = ref(null)
+const dialog = ref(null)
+const formKey = ref(0) // mudar a key recria o formulário vazio a cada abertura
 
 const monthTitle = computed(() => {
   const [year, monthNumber] = month.value.split('-').map(Number)
@@ -81,14 +82,35 @@ function clearFilters() {
   debouncedSearch.value = ''
 }
 
-async function startEditing(expense) {
+/**
+ * Popup da despesa: usa o <dialog> nativo do HTML, que já prende o foco
+ * dentro da janela, fecha com Esc e escurece o resto da página.
+ */
+async function openDialog(expense = null) {
   editing.value = expense
+  formKey.value++
   await nextTick()
-  formCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  dialog.value.showModal()
+}
+
+function closeDialog() {
+  dialog.value.close()
+}
+
+// Chamado sempre que o popup fecha (botão, Esc ou clique fora)
+function onDialogClose() {
+  editing.value = null
+}
+
+// Clicar no fundo escurecido (fora da janela) fecha o popup
+function onDialogClick(event) {
+  if (event.target === dialog.value) {
+    closeDialog()
+  }
 }
 
 function onSaved() {
-  editing.value = null
+  closeDialog()
   loadExpenses()
 }
 
@@ -104,9 +126,6 @@ async function remove(expense) {
       return
     }
   }
-  if (editing.value?.id === expense.id) {
-    editing.value = null
-  }
   loadExpenses()
 }
 </script>
@@ -115,7 +134,12 @@ async function remove(expense) {
   <AppHeader />
 
   <main class="page">
-    <h1 class="large-title">As minhas despesas</h1>
+    <div class="title-row">
+      <h1 class="large-title">As minhas despesas</h1>
+      <button type="button" class="add-button" @click="openDialog()">
+        <span aria-hidden="true">+</span> Nova despesa
+      </button>
+    </div>
 
     <!-- Resumo do mês -->
     <section class="card" aria-labelledby="month-title">
@@ -147,12 +171,6 @@ async function remove(expense) {
         :selected-category-id="categoryFilter"
         @select="categoryFilter = $event"
       />
-    </section>
-
-    <!-- Nova despesa / editar -->
-    <section ref="formCard" class="card form-card">
-      <h2>{{ editing ? 'Editar despesa' : 'Nova despesa' }}</h2>
-      <ExpenseForm :expense="editing" @saved="onSaved" @cancel="editing = null" />
     </section>
 
     <!-- Lista -->
@@ -202,11 +220,30 @@ async function remove(expense) {
           </div>
           <span class="expense-amount">{{ formatCents(expense.amount_cents) }}</span>
           <div class="expense-actions">
-            <button type="button" class="link" @click="startEditing(expense)">Editar</button>
+            <button type="button" class="link" @click="openDialog(expense)">Editar</button>
             <button type="button" class="link danger" @click="remove(expense)">Eliminar</button>
           </div>
         </li>
       </ul>
     </section>
   </main>
+
+  <!-- Popup: nova despesa / editar despesa -->
+  <dialog
+    ref="dialog"
+    class="sheet"
+    aria-labelledby="sheet-title"
+    @close="onDialogClose"
+    @click="onDialogClick"
+  >
+    <div class="sheet-header">
+      <h2 id="sheet-title">{{ editing ? 'Editar despesa' : 'Nova despesa' }}</h2>
+      <button type="button" class="secondary icon-button close-button" aria-label="Fechar" @click="closeDialog">
+        ×
+      </button>
+    </div>
+    <div class="sheet-body">
+      <ExpenseForm :key="formKey" :expense="editing" cancellable @saved="onSaved" @cancel="closeDialog" />
+    </div>
+  </dialog>
 </template>
